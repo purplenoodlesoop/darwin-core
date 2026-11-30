@@ -26,4 +26,6 @@ in
       "${androidHome}/emulator"
     ];
   };
+
+  targets.darwin.defaults."com.raycast.macos"."NSStatusItem VisibleCC Item-0" = false;
 }
