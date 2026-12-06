@@ -1,10 +1,18 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 {
   home = {
+    # A Gradle daemon (and the Kotlin daemon it starts, which exits once its
+    # client is gone) holds ~1 GB per Gradle version for 3 h after a build
+    # by default. Ten idle minutes keeps it warm across a session's rebuilds.
+    file.".gradle/gradle.properties".text = lib.generators.toKeyValue { } {
+      "org.gradle.daemon.idletimeout" = 10 * 60 * 1000;
+    };
+
     packages = with pkgs; [
       curl
       fastfetch
