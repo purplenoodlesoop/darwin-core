@@ -28,9 +28,26 @@ in
     escapeTime = 10; # snappier esc, no lag over ssh
     historyLimit = 50000;
     terminal = "tmux-256color";
+    # Sessions previously died with the machine. resurrect snapshots them and
+    # continuum saves every 15 min, restoring on the next tmux start, so
+    # windows/panes/cwds survive a reboot too.
+    #
+    # A plugin's extraConfig lands before its run-shell. continuum autosaves
+    # by appending a hook to status-right when it loads, so status-right has
+    # to be set here: set later, it silently dropped the hook and nothing
+    # was saved.
     plugins = with pkgs.tmuxPlugins; [
-      resurrect
-      continuum
+      {
+        plugin = resurrect;
+        extraConfig = "set -g @resurrect-capture-pane-contents 'on'";
+      }
+      {
+        plugin = continuum;
+        extraConfig = ''
+          set -g @continuum-restore 'on'
+          set -g status-right "${statusRight}"
+        '';
+      }
     ];
     extraConfig = ''
       setw -g pane-base-index 1
@@ -67,12 +84,7 @@ in
       # --- SESSIONS (persistence; survive detach / terminal restart) ---
       #   `d  detach     `s  visual session tree picker     `$  rename session
       bind s choose-tree -Zs
-
-      # Sessions previously died with the machine. resurrect snapshots them and
-      # continuum saves every 15 min, restoring on the next tmux start, so
-      # windows/panes/cwds survive a reboot too.
-      set -g @resurrect-capture-pane-contents 'on'
-      set -g @continuum-restore 'on'
+      # Persistence (resurrect + continuum) is configured with the plugins.
 
       # Reload this config live with `r
       bind r source-file ~/.config/tmux/tmux.conf \; display "tmux reloaded"
@@ -92,7 +104,7 @@ in
       set -g window-status-current-format "#[bg=colour44,fg=colour232,bold] #I:#W #[default]"
       set -g status-interval 30
       set -g status-right-length 80
-      set -g status-right "${statusRight}"
+      # status-right itself is set with the continuum plugin, above.
     '';
   };
 
