@@ -4,13 +4,20 @@
   pkgs,
   ...
 }:
+let
+  gradleIdleTimeout = 10 * 60 * 1000; # ms
+in
 {
   home = {
     # A Gradle daemon (and the Kotlin daemon it starts, which exits once its
     # client is gone) holds ~1 GB per Gradle version for 3 h after a build
     # by default. Ten idle minutes keeps it warm across a session's rebuilds.
+    # The file reaches builds that keep Gradle's home in ~/.gradle, such as
+    # Android Studio's; a dev shell that moves GRADLE_USER_HOME never reads
+    # it, so the same limit is also given to every client through
+    # GRADLE_OPTS (sessionVariables below).
     file.".gradle/gradle.properties".text = lib.generators.toKeyValue { } {
-      "org.gradle.daemon.idletimeout" = 10 * 60 * 1000;
+      "org.gradle.daemon.idletimeout" = gradleIdleTimeout;
     };
 
     packages = with pkgs; [
@@ -47,6 +54,7 @@
       # every Android project needs a hand-written local.properties.
       ANDROID_HOME = "$HOME/Library/Android/sdk";
       JAVA_HOME = "${pkgs.temurin-bin-21.home}";
+      GRADLE_OPTS = "-Dorg.gradle.daemon.idletimeout=${toString gradleIdleTimeout}";
       # Lets `nh darwin switch` run with no path argument, and prints a
       # package-level diff of what a rebuild would change.
       NH_FLAKE = "$HOME/.config/nix-darwin";
