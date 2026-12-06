@@ -46,11 +46,16 @@ in
     package = pkgs.nix;
 
     # Collect on a schedule rather than by hand, and dedup identical store
-    # files.
+    # files. Daily, keeping a week: rebuilds happen many times a day, and a
+    # weekly run keeping 30 days let ~50 system generations (and the store
+    # paths only they held) pile up. launchd runs a missed slot on wake.
     gc = {
       automatic = true;
-      interval.Weekday = 0;
-      options = "--delete-older-than 30d";
+      interval = {
+        Hour = 4;
+        Minute = 0;
+      };
+      options = "--delete-older-than 7d";
     };
     optimise.automatic = true;
 
